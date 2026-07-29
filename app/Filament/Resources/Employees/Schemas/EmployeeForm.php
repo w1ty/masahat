@@ -61,6 +61,11 @@ class EmployeeForm
                 \Filament\Forms\Components\TextInput::make('bank_account')
                     ->maxLength(255)
                     ->label('رقم الحساب'),
+                \Filament\Forms\Components\TextInput::make('password')
+                    ->password()
+                    ->dehydrated(fn ($state) => filled($state))
+                    ->required(fn (string $context): bool => $context === 'create')
+                    ->label('كلمة المرور (للدخول كمدرب)'),
             ]);
     }
 }

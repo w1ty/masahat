@@ -14,8 +14,6 @@
     <!-- Custom App CSS -->
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 
-    <!-- <link rel="stylesheet" href="{{ asset('css/app.css') }}"> -->
-
     @yield('styles')
 </head>
 <body>
@@ -47,14 +45,21 @@
                             <i class="bi bi-grid-fill me-1"></i> الكورسات
                         </a>
                     </li>
+                    @auth('web')
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold text-warning {{ request()->is('my-courses*') ? 'active' : '' }}" href="{{ route('student.dashboard') }}">
+                                <i class="bi bi-journal-bookmark-fill me-1"></i> كورساتي
+                            </a>
+                        </li>
+                    @endauth
                 </ul>
 
                 <!-- Right Nav -->
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center gap-2">
-                    @guest
+                    @guest('web')
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('login') }}">
-                                <i class="bi bi-box-arrow-in-right me-1"></i> تسجيل الدخول
+                                <i class="bi bi-box-arrow-in-right me-1"></i> دخول الطلاب
                             </a>
                         </li>
                         @if (Route::has('register'))
@@ -65,15 +70,59 @@
                             </li>
                         @endif
                     @else
+                        <!-- Notifications Bell Dropdown -->
+                        @php
+                            $user = Auth::guard('web')->user();
+                            $unreadNotifications = $user->unreadNotifications;
+                        @endphp
+                        <li class="nav-item dropdown me-2">
+                            <a class="nav-link position-relative text-white" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-bell-fill fs-5"></i>
+                                @if($unreadNotifications->count() > 0)
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                        {{ $unreadNotifications->count() }}
+                                    </span>
+                                @endif
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-start shadow border-0 p-2" style="width: 320px; border-radius: 12px; max-height: 400px; overflow-y: auto;">
+                                <li class="dropdown-header fw-bold border-bottom pb-2">الإشعارات والتنبيهات</li>
+                                @forelse($unreadNotifications as $notification)
+                                    <li>
+                                        <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
+                                            @csrf
+                                            <button type="submit" class="dropdown-item p-2 rounded text-wrap border-bottom">
+                                                <div class="fw-bold text-primary small">{{ $notification->data['title'] ?? 'إشعار' }}</div>
+                                                <div class="small text-dark mt-1">{{ $notification->data['message'] ?? '' }}</div>
+                                                <div class="text-muted text-start mt-1" style="font-size: 0.7rem;">{{ $notification->created_at->diffForHumans() }}</div>
+                                            </button>
+                                        </form>
+                                    </li>
+                                @empty
+                                    <li class="dropdown-item text-muted text-center py-3">لا توجد إشعارات جديدة</li>
+                                @endforelse
+                            </ul>
+                        </li>
+
+                        <!-- User Profile Dropdown -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown">
-                                <span class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
-                                    style="width:34px;height:34px;background:var(--secondary-color);font-size:0.85rem;">
-                                    {{ mb_substr(Auth::user()->full_name ?? Auth::user()->name, 0, 1) }}
-                                </span>
-                                {{ Auth::user()->full_name ?? Auth::user()->name }}
+                                @if($user->avatar)
+                                    <img src="{{ Storage::url($user->avatar) }}" alt="Avatar" class="rounded-circle" style="width:34px;height:34px;object-fit:cover;border:2px solid #fff;">
+                                @else
+                                    <span class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
+                                        style="width:34px;height:34px;background:var(--secondary-color);font-size:0.85rem;">
+                                        {{ mb_substr($user->full_name, 0, 1) }}
+                                    </span>
+                                @endif
+                                {{ $user->full_name }}
                             </a>
                             <ul class="dropdown-menu dropdown-menu-start shadow border-0" style="border-radius:12px;">
+                                <li>
+                                    <a class="dropdown-item" href="{{ route('student.profile.edit') }}">
+                                        <i class="bi bi-person-gear me-2"></i> الملف الشخصي والصورة
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <form method="POST" action="{{ route('logout') }}">
                                         @csrf
@@ -94,7 +143,7 @@
     <main>
         @if (session('success'))
             <div class="container mt-3">
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm" role="alert">
                     <i class="bi bi-check-circle-fill me-2"></i> {{ session('success') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
@@ -102,7 +151,7 @@
         @endif
         @if (session('error'))
             <div class="container mt-3">
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm" role="alert">
                     <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ session('error') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
@@ -123,12 +172,12 @@
                     <p class="mb-0">منصة تدريبية متخصصة في تقديم أفضل الكورسات التعليمية والمهنية.</p>
                 </div>
                 <div class="col-md-6 text-md-end mt-3 mt-md-0">
-                    <div class="d-flex gap-3 justify-content-md-end">
+                    <div class="d-flex gap-3 justify-content-md-end align-items-center">
                         <a href="{{ url('/') }}" class="text-white-50 small">الرئيسية</a>
                         <a href="{{ url('/') }}#courses" class="text-white-50 small">الكورسات</a>
-                        @guest
-                            <a href="{{ route('register') }}" class="text-white-50 small">التسجيل</a>
-                        @endguest
+                        <a href="{{ route('teacher.login') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                            <i class="bi bi-person-workspace me-1"></i> دخول المدربين
+                        </a>
                     </div>
                 </div>
             </div>

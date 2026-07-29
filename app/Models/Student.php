@@ -22,6 +22,7 @@ class Student extends Authenticatable
         'identity_status',
         'notes',
         'password',
+        'avatar',
     ];
 
     protected $hidden = [
@@ -40,5 +41,19 @@ class Student extends Authenticatable
     {
         return $this->hasMany(Enrollment::class);
     }
-}
 
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    public function grades()
+    {
+        return $this->hasMany(Grade::class);
+    }
+
+    public function submissions()
+    {
+        return $this->hasMany(AssignmentSubmission::class);
+    }
+}
