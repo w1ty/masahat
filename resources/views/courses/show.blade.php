@@ -111,15 +111,29 @@
                     </ul>
 
                     {{-- CTA Button --}}
-                    @auth
-                        <div class="d-grid">
-                            <a href="#" class="btn btn-enroll btn-lg fw-bold py-3">
-                                <i class="bi bi-check-circle-fill me-2"></i> التسجيل في الكورس
-                            </a>
-                        </div>
-                        <p class="text-muted text-center mt-3 small">
-                            سيتواصل معك فريقنا بعد التسجيل لتأكيد الالتحاق
-                        </p>
+                    @auth('web')
+                        @php
+                            $isEnrolled = \App\Models\Enrollment::where('student_id', Auth::guard('web')->id())->where('course_id', $course->id)->exists();
+                        @endphp
+                        @if($isEnrolled)
+                            <div class="d-grid mb-3">
+                                <a href="{{ route('student.courses.show', $course->id) }}" class="btn btn-success btn-lg fw-bold py-3">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i> الدخول لمحتوى الكورس
+                                </a>
+                            </div>
+                        @else
+                            <form action="{{ route('student.courses.enroll', $course->id) }}" method="POST">
+                                @csrf
+                                <div class="d-grid mb-3">
+                                    <button type="submit" class="btn btn-enroll btn-lg fw-bold py-3">
+                                        <i class="bi bi-check-circle-fill me-2"></i> التسجيل في الكورس
+                                    </button>
+                                </div>
+                            </form>
+                            <p class="text-muted text-center mt-3 small">
+                                سيتواصل معك فريقنا بعد التسجيل لتأكيد الالتحاق
+                            </p>
+                        @endif
                     @else
                         <div class="d-grid mb-3">
                             <a href="{{ route('register') }}" class="btn btn-enroll btn-lg fw-bold py-3">
